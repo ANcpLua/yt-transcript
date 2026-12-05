@@ -178,8 +178,80 @@ test("paused current-tab media resolves runtime and WebVTT tracks before audio",
     await expect(panel.getByText("Premier sous-titre")).toBeVisible();
     await expect(panel.getByText("Deuxième sous-titre")).toBeVisible();
     await expect(panel.getByText("Chrome AI", {exact: false})).toHaveCount(0);
+
+    // Timestamps toggle hides rendered MM:SS labels and persists in chrome.storage.local.
+    const timestampsToggle = panel.getByLabel("Timestamps");
+    await expect(timestampsToggle).toBeChecked();
+    const row = panel.locator('[role="list"][aria-label="Transcript segments"] [role="listitem"]').first();
+    await expect(row.getByText("00:01", {exact: true})).toBeVisible();
+    await timestampsToggle.uncheck();
+    await expect(row.getByText("00:01", {exact: true})).toHaveCount(0);
+    const storedPref = await panel.evaluate(async () => (await chrome.storage.local.get("showTimestamps")).showTimestamps);
+    expect(storedPref).toBe(false);
+    await timestampsToggle.check();
+    await expect(row.getByText("00:01", {exact: true})).toBeVisible();
+
     expect(await videoTab.locator("video").evaluate((video) => (video as HTMLVideoElement).paused))
         .toBe(true);
+    await browserSession.detach();
+});
+
+test("live audio transcription stays available when a native transcript is already loaded", async ({
+    extensionContext,
+    extensionId,
+    extensionManifest,
+    openExtensionPage,
+}) => {
+    await extensionContext.addInitScript(() => {
+        Object.defineProperty(globalThis, "LanguageModel", {
+            configurable: true,
+            value: {
+                availability: async () => "available",
+            },
+        });
+    });
+    await extensionContext.route("https://loaded-audio.test/**", async (route) => {
+        await route.fulfill({
+            status: 200,
+            contentType: "text/html",
+            body: [
+                "<!doctype html>",
+                "<title>Loaded audio fixture</title>",
+                '<video id="fixture-player" controls></video>',
+                "<script>",
+                'const runtimeTrack = document.querySelector("#fixture-player").addTextTrack("captions", "English", "en");',
+                'runtimeTrack.mode = "hidden";',
+                'runtimeTrack.addCue(new VTTCue(0, 2, "Caption line"));',
+                "</script>",
+            ].join(""),
+        });
+    });
+
+    const sidePanelPath = extensionManifest.side_panel?.default_path;
+    const panel = await openExtensionPage(sidePanelPath ?? "");
+    const videoTab = await extensionContext.newPage();
+    await videoTab.goto("https://loaded-audio.test/video");
+    await videoTab.bringToFront();
+
+    const browserInstance = extensionContext.browser();
+    expect(browserInstance).not.toBeNull();
+    const browserSession = await browserInstance!.newBrowserCDPSession();
+    const targets = await browserSession.send("Target.getTargets", {
+        filter: [{type: "tab"}],
+    }) as {
+        targetInfos: {targetId: string; type: string; url: string}[];
+    };
+    const tabTarget = targets.targetInfos.find((target) =>
+        target.type === "tab" && target.url === "https://loaded-audio.test/video"
+    );
+    expect(tabTarget).toBeDefined();
+    await browserSession.send("Extensions.triggerAction", {
+        id: extensionId,
+        targetId: tabTarget!.targetId,
+    });
+
+    await expect(panel.getByText("Caption line")).toBeVisible({timeout: 10_000});
+    await expect(panel.getByRole("button", {name: "Transcribe live audio"})).toBeVisible();
     await browserSession.detach();
 });
 

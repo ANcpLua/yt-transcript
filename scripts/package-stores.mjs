@@ -1,5 +1,6 @@
+#!/usr/bin/env bun
 /**
- * Package the extension for the stores. Run after `npm run build`.
+ * Package the extension for the stores. Run after `bun run build`.
  *
  * Names follow store.config.json (`<zipPrefix>-<store>-<version>.zip`), which
  * is what the store-publish tool expects:
@@ -26,7 +27,7 @@ const targets = [
 
 for (const {kind, dir} of targets) {
     if (!existsSync(resolve(dir, "manifest.json"))) {
-        console.error(`${dir}/manifest.json not found. Run \`npm run build\` first.`);
+        console.error(`${dir}/manifest.json not found. Run \`bun run build\` first.`);
         process.exit(1);
     }
     const zip = resolve(root, name(kind));

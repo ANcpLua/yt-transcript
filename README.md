@@ -22,7 +22,7 @@ needs is here or linked from here.
 The table is rendered from [`store.config.json`](store.config.json) by the
 shared [store-publish](https://github.com/ANcpLua/store-publish) tool, which
 save-media owns; this repository only consumes it and files issues there.
-Change the config, then run `bunx store-publish readme --write`; CI fails when
+Change the config, then run `bunx --bun store-publish readme --write`; CI fails when
 the two drift. A new extension copies that file and changes the ids.
 
 Credentials are GitHub Actions secrets in this repository. GitHub never
@@ -96,13 +96,9 @@ remain independent, so a successful submission is not proof that it is live.
 ```sh
 # 1. bump all four version fields and add a CHANGELOG entry
 bun install                       # refresh bun.lock after the version bump
-bun run lint
-bun run test
-bun run build
-bunx playwright test
-bunx store-publish lint
-bunx store-publish readme --check
-release_version=$(bunx store-publish version)
+bun run verify                    # lint, unit tests, build, store-publish checks
+bun run test:e2e                  # headless Playwright suite against unpacked build
+release_version=$(bunx --bun store-publish version)
 # 2. stage the reviewed release changes, commit, push main, and wait for ci.yml
 git add -p
 git commit -m "Release $release_version"
@@ -152,7 +148,7 @@ or reuse an existing version blindly.
   and dispatch only that store.
 - If Chrome or Edge already accepted the upload but submission failed, finish
   the listing/privacy fields and submit the existing draft in its dashboard,
-  or run `bunx store-publish chrome publish` / `bunx store-publish edge publish`
+  or run `bunx --bun store-publish chrome publish` / `bunx --bun store-publish edge publish`
   from this repository with that store's credentials. These commands skip upload.
 - If Firefox already has the version, complete any missing source upload or
   review information on that version instead of creating it again.
@@ -211,9 +207,9 @@ unless a scheduled check exists.
 ### Listing changes
 
 Store images live in `store/images` and are generated:
-`bunx playwright test --config scripts/store-images/playwright.config.ts`
+`bunx --bun playwright test --config scripts/store-images/playwright.config.ts`
 renders the five 1280x800 side-panel screenshots from a local fixture, and
-`node scripts/store-images/promo.mjs` renders the tile and marquee. Chrome and
+`bun scripts/store-images/promo.mjs` renders the tile and marquee. Chrome and
 Edge take them in their dashboards; Firefox takes them through
 `store-status` with `amo-icon-diff`/`amo-icon-apply` for the listing icon and
 `amo-previews-list`/`amo-previews-apply` for the screenshots, outside any
@@ -256,32 +252,31 @@ Store facts that shape this:
 
 ## Development
 
-Requirements: Bun 1.4 or newer as the package manager, Node 22.11 or newer as
-the runtime for Vite, esbuild, and the unit tests, Chrome with side-panel
-support. Audio transcription additionally needs Chrome 138 or newer with the
+Requirements: Bun 1.4 or newer (package manager, runtime, unit test runner, and
+script bundler; Node is not required), Chromium with side-panel support. Audio
+transcription additionally needs a desktop Chromium 138+ build with the
 on-device model available on the machine; caption discovery does not.
 
 ```sh
 bun install --frozen-lockfile
-bun run lint         # tsc, strict
-bun run test         # unit tests, Vitest
+bun run lint         # tsc, strict (via bun --bun)
+bun run test         # unit tests, bun test
 bun run build        # dist/ (Chrome, Edge) and packages/extension/dist-firefox/
-bunx playwright test # browser suite against the unpacked build
+bun run verify       # fast zero-browser gate: lint, test, build, store-publish checks
+bun run test:e2e     # headless Playwright suite (channel: "chromium"; YT_HEADED=1 to watch)
 bun run zip          # build plus the four store zips
 ```
 
 Load `dist/` as an unpacked extension for manual checks.
 
-Toolchain decision, shared with save-media so a third extension can copy
-either repository: bun installs packages (`bun.lock` is the only lockfile),
-Vitest runs the unit tests, Vite and esbuild bundle, Playwright runs the
-browser suite. Bun is not the bundler: MV3 needs Vite's and esbuild's output.
-`bun test` is not used: it is a third runner that is neither a drop-in for
-`node:test` nor able to run save-media's jsdom tests, and one runner across
-both repositories is worth more than the dependency Vitest adds. Run tests
-with `bun run test`, never `bun test`. CI (`ci.yml`) runs lint, unit tests,
-build, listing lint, README check, and the Playwright suite on every push and
-pull request.
+Toolchain (as of 2026-12-05): Bun is the only JavaScript runtime. `bun.lock` is
+the only lockfile, `bun test` runs the unit tests directly on `.ts` sources,
+Vite (via `bun --bun`) bundles the React + Tailwind side panel, `Bun.build()`
+bundles the background, content (IIFE with classic-script guard), offscreen,
+and AudioWorklet entries, and Playwright runs headless (`channel: "chromium"`,
+no visible windows or `xvfb-run`). CI (`ci.yml`) puts a failing `node` shim
+first on `PATH` and runs `bun run verify` and `bun run test:e2e` on every push
+and pull request.
 
 ### Constraints
 
@@ -305,7 +300,7 @@ pull request.
 
 ### Verifying a change
 
-1. `npm run lint`, `npm test`, `npm run build`, `npx playwright test`.
+1. `bun run verify`, `bun run test:e2e`.
 2. No new dependency without a reason, no new network host, no platform name
    in user-facing text.
 3. For anything touching discovery or audio, load `dist/` unpacked and walk
@@ -330,8 +325,9 @@ Manual checks in real Chrome:
 
 ## How extraction works
 
-Native timed text is always attempted before audio. Audio is an explicit
-fallback, never the primary path.
+Native timed text is always attempted first. Audio transcription stays available
+when the on-device audio model is ready, both when no captions are found and as
+an explicit action after a native transcript loads or discovery fails.
 
 - **L0, user-granted page discovery.** `chrome.action.onClicked` opens the
   side panel for that tab and grants `activeTab`. The service worker injects
@@ -403,8 +399,9 @@ window-granular.
 
 Features: single-page extraction, playlist, CSV, and channel bulk extraction,
 history, saved transcripts with highlights, notes, and tags, summary, key
-points, Q&A, transcript chat, filler removal, chapter extraction, export to
-text and subtitle formats, cancelable AI requests, click-to-seek timestamps.
+points, Q&A, transcript chat, filler removal, timestamp display and export
+toggle, chapter extraction, export to text and subtitle formats, cancelable AI
+requests, click-to-seek timestamps.
 
 ## Layout
 
@@ -426,8 +423,9 @@ src/
   components/
   types/                       type-only views of the schemas
 scripts/
-  build.mjs                    Vite + esbuild for Chrome and Firefox
+  build.mjs                    Vite + Bun.build for Chrome, Edge, and Firefox
   package-stores.mjs           the four store zips
+  verify.mjs                   fast zero-browser gate
 store/
   listing.md                   Chrome and AMO description, reviewed source
   privacy-fields.md            Chrome privacy form answers

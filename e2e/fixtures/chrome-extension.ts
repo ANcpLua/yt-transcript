@@ -44,7 +44,7 @@ function readManifest(): ExtensionManifest {
     const manifestPath = path.join(EXTENSION_DIST, "manifest.json");
     if (!fs.existsSync(manifestPath)) {
         throw new Error(
-            `Built Chrome extension manifest not found at ${manifestPath}. Run 'pnpm run build' first.`,
+            `Built Chrome extension manifest not found at ${manifestPath}. Run 'bun run build' first.`,
         );
     }
     return JSON.parse(fs.readFileSync(manifestPath, "utf8")) as ExtensionManifest;
@@ -110,18 +110,27 @@ export const test = base.extend<ExtensionFixtures>({
 
     extensionContext: async ({extensionManifest, fatalExtensionErrors}, use, testInfo) => {
         const userDataDir = testInfo.outputPath("profile");
+        const recordVideo = process.env.YT_RECORD_VIDEO === "1";
         const videoDir = testInfo.outputPath("videos");
         fs.rmSync(userDataDir, {recursive: true, force: true});
-        fs.mkdirSync(videoDir, {recursive: true});
+        if (recordVideo) fs.mkdirSync(videoDir, {recursive: true});
 
+        // Full Playwright Chromium runs MV3 extensions in new headless mode so
+        // test runs open no visible windows and steal no focus. Set YT_HEADED=1
+        // to inspect windows interactively.
         const context = await chromium.launchPersistentContext(userDataDir, {
-            headless: false,
+            channel: "chromium",
+            headless: process.env.YT_HEADED !== "1",
             locale: "en-US",
             viewport: {width: 420, height: 900},
-            recordVideo: {
-                dir: videoDir,
-                size: {width: 420, height: 900},
-            },
+            ...(recordVideo
+                ? {
+                    recordVideo: {
+                        dir: videoDir,
+                        size: {width: 420, height: 900},
+                    },
+                }
+                : {}),
             args: [
                 `--disable-extensions-except=${EXTENSION_DIST}`,
                 `--load-extension=${EXTENSION_DIST}`,

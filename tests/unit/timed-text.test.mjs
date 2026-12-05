@@ -1,30 +1,10 @@
 import assert from "node:assert/strict";
-import {test} from "vitest";
-import {build} from "esbuild";
-import {resolve} from "node:path";
-import {fileURLToPath} from "node:url";
-
-const root = fileURLToPath(new URL("../..", import.meta.url));
-
-async function importBundled(entryPoint) {
-  const result = await build({
-    entryPoints: [resolve(root, entryPoint)],
-    bundle: true,
-    platform: "node",
-    format: "esm",
-    target: "es2022",
-    write: false,
-  });
-  const source = result.outputFiles[0]?.text;
-  if (!source) throw new Error(`No output for ${entryPoint}`);
-  return import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
-}
-
-const detect = await importBundled("src/lib/timed-text/detect.ts");
-const parser = await importBundled("src/lib/timed-text/parse.ts");
-const manifests = await importBundled("src/lib/timed-text/manifest.ts");
-const audio = await importBundled("src/lib/transcription/audio.ts");
-const resourceFetcher = await importBundled("src/background/discovery/fetch-resource.ts");
+import {test} from "bun:test";
+import * as detect from "../../src/lib/timed-text/detect.ts";
+import * as parser from "../../src/lib/timed-text/parse.ts";
+import * as manifests from "../../src/lib/timed-text/manifest.ts";
+import * as audio from "../../src/lib/transcription/audio.ts";
+import * as resourceFetcher from "../../src/background/discovery/fetch-resource.ts";
 
 test("the candidate allowlists include every practical URL marker and MIME type", () => {
   const expectedMarkers = [

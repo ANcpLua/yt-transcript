@@ -35,26 +35,29 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .nvmrc
+      - name: Fail on any call to node
+        run: |
+          mkdir -p "$RUNNER_TEMP/no-node"
+          printf '#!/bin/sh\necho "node was called: node $*" >&2\nexit 1\n' > "$RUNNER_TEMP/no-node/node"
+          chmod +x "$RUNNER_TEMP/no-node/node"
+          echo "$RUNNER_TEMP/no-node" >> "$GITHUB_PATH"
       - run: bun install --frozen-lockfile
 
       - name: Resolve version
         id: v
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then
-            VERSION=$(bunx store-publish version --tag "$GITHUB_REF_NAME")
+            VERSION=$(bunx --bun store-publish version --tag "$GITHUB_REF_NAME")
           else
-            VERSION=$(bunx store-publish version)
+            VERSION=$(bunx --bun store-publish version)
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "notes=v$VERSION automated release" >> "$GITHUB_OUTPUT"
 
       - run: bun run lint
       - run: bun run test
-      - run: bunx store-publish lint
-      - run: bunx store-publish readme --check
+      - run: bunx --bun store-publish lint
+      - run: bunx --bun store-publish readme --check
       - name: Build and pack store zips
         run: bun run zip
 
@@ -71,7 +74,7 @@ jobs:
         env:
           EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
           EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
-        run: bunx store-publish edge release --notes "${{ steps.v.outputs.notes }}"
+        run: bunx --bun store-publish edge release --notes "${{ steps.v.outputs.notes }}"
 
       - name: Publish to Chrome Web Store
         if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","chrome"]'), inputs.stores) }}
@@ -80,11 +83,11 @@ jobs:
           CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
           CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
           CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
-        run: bunx store-publish chrome ${{ inputs.chrome }}
+        run: bunx --bun store-publish chrome ${{ inputs.chrome }}
 
       - name: Publish to Firefox Add-ons
         if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","firefox"]'), inputs.stores) }}
         env:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-        run: bunx store-publish firefox release --notes "${{ steps.v.outputs.notes }}" --source
+        run: bunx --bun store-publish firefox release --notes "${{ steps.v.outputs.notes }}" --source

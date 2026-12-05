@@ -1,9 +1,10 @@
+#!/usr/bin/env bun
 /**
  * Render the promo tile (440x280) and marquee (1400x560) for the store
  * listings from HTML: the extension icon, the name, and one sentence from
  * store/listing.md. Flat background, no arrows, no buttons, no browser names.
  *
- *   node scripts/store-images/promo.mjs
+ *   bun scripts/store-images/promo.mjs
  */
 import {chromium} from "@playwright/test";
 import {readFileSync} from "node:fs";

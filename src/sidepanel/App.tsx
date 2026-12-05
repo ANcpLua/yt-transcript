@@ -71,6 +71,7 @@ type TranscriptData = TranscriptResponse;
 // provides one; the extension fallback covers containers that commonly
 // arrive with an empty type (e.g. .mkv on macOS).
 const MEDIA_EXT_RE = /\.(mp4|m4v|m4a|webm|mkv|mov|avi|mp3|wav|ogg|oga|opus|flac|aac|3gp|wma)$/i;
+const SHOW_TIMESTAMPS_KEY = "showTimestamps";
 
 function isMediaFile(file: File): boolean {
     return (
@@ -183,7 +184,25 @@ export function App() {
     const [state, setState] = useState<AppState>("idle");
     const [transcript, setTranscript] = useState<TranscriptData | null>(null);
     const [error, setError] = useState<ApiError | null>(null);
+    const [showTimestamps, setShowTimestamps] = useState(true);
     const [cleanFillers, setCleanFillers] = useState(false);
+
+    useEffect(() => {
+        let cancelled = false;
+        void chrome.storage.local.get(SHOW_TIMESTAMPS_KEY).then((result) => {
+            if (!cancelled && typeof result[SHOW_TIMESTAMPS_KEY] === "boolean") {
+                setShowTimestamps(result[SHOW_TIMESTAMPS_KEY]);
+            }
+        }).catch(() => undefined);
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const handleShowTimestampsChange = useCallback((value: boolean) => {
+        setShowTimestamps(value);
+        void chrome.storage.local.set({[SHOW_TIMESTAMPS_KEY]: value}).catch(() => undefined);
+    }, []);
     const [modal, setModal] = useState<Modal>(null);
     const [isSaved, setIsSaved] = useState(false);
     const [tags, setTags] = useState<string[]>([]);
@@ -1179,6 +1198,8 @@ export function App() {
                                     segments={transcript.segments}
                                     language={transcript.language}
                                     playerRef={playerRef}
+                                    showTimestamps={showTimestamps}
+                                    onShowTimestampsChange={handleShowTimestampsChange}
                                     cleanFillers={cleanFillers}
                                     onCleanFillersChange={setCleanFillers}
                                 />
@@ -1194,6 +1215,12 @@ export function App() {
                         onRetry={handleRetry}
                         onOpenOriginal={discoveryTarget ? () => {
                             void chrome.tabs.update(discoveryTarget.tabId, {active: true});
+                        } : undefined}
+                        onTranscribeLocal={canTranscribeOnDevice ? () => {
+                            void requestTabTranscription(
+                                pendingVideoId ?? undefined,
+                                pendingTitle || undefined,
+                            );
                         } : undefined}
                     />
                 )}
@@ -1237,6 +1264,42 @@ export function App() {
                         {/* Title + meta */}
                         <TranscriptHeader transcript={transcript}/>
 
+                        {(canTranscribeOnDevice || ((discoveryDiagnostics?.requiredOrigins.length ?? 0) > 0 && discoveryTarget !== null)) && (
+                            <div className="flex flex-wrap items-center gap-2">
+                                {(discoveryDiagnostics?.requiredOrigins.length ?? 0) > 0 && discoveryTarget !== null && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            void requestMediaSourceDiscovery().catch((permissionError: unknown) => {
+                                                setError({
+                                                    error: "fetch_failed",
+                                                    message: permissionError instanceof Error
+                                                        ? permissionError.message
+                                                        : "Could not inspect the media source.",
+                                                });
+                                                setState("error");
+                                            });
+                                        }}
+                                        className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                    >
+                                        Inspect media sources
+                                    </button>
+                                )}
+                                {canTranscribeOnDevice && (
+                                    <button
+                                        type="button"
+                                        onClick={() => void requestTabTranscription(
+                                            pendingVideoId ?? undefined,
+                                            pendingTitle || undefined,
+                                        )}
+                                        className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                    >
+                                        Transcribe live audio
+                                    </button>
+                                )}
+                            </div>
+                        )}
+
                         {/* AI Panel first — promoted above the transcript so users don't have to scroll past
                             the whole reading view to reach the analyze tools. */}
                         {!isFirefox && AiPanel && (
@@ -1251,6 +1314,8 @@ export function App() {
                             segments={transcript.segments}
                             language={transcript.language}
                             playerRef={playerRef}
+                            showTimestamps={showTimestamps}
+                            onShowTimestampsChange={handleShowTimestampsChange}
                             cleanFillers={cleanFillers}
                             onCleanFillersChange={setCleanFillers}
                             highlights={highlights}
@@ -1267,7 +1332,7 @@ export function App() {
                             videoId={transcript.videoId}
                             sourceUrl={transcript.pageUrl}
                             isAutoGenerated={transcript.isAutoGenerated}
-                            showTimestamps={true}
+                            showTimestamps={showTimestamps}
                             cleanFillers={cleanFillers}
                             chapters={transcript.chapters}
                             highlights={highlights}

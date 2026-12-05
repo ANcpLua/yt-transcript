@@ -28,6 +28,8 @@ interface TranscriptViewProps {
     segments: Segment[];
     language: string;
     playerRef: React.RefObject<YTPlayer | null>;
+    showTimestamps: boolean;
+    onShowTimestampsChange: (value: boolean) => void;
     cleanFillers: boolean;
     onCleanFillersChange: (value: boolean) => void;
     highlights?: number[];
@@ -64,6 +66,8 @@ export function TranscriptView({
                                    segments,
                                    language,
                                    playerRef,
+                                   showTimestamps,
+                                   onShowTimestampsChange,
                                    cleanFillers,
                                    onCleanFillersChange,
                                    highlights,
@@ -86,9 +90,7 @@ export function TranscriptView({
         return map;
     }, [notes]);
 
-    // One canonical view: paragraphs. Optional filler-word cleanup is the
-    // only transformation that's meaningfully different from YouTube's own
-    // transcript panel.
+    // Canonical paragraph view with optional timestamp and filler-word toggles.
     const displaySegments = useMemo((): Segment[] => {
         const paragraphs = mergeIntoParagraphs(segments).map((p) => ({
             start: p.start,
@@ -131,9 +133,9 @@ export function TranscriptView({
 
     return (
         <div className="flex flex-col" onKeyDown={handleKeyDown} tabIndex={0}>
-            {/* Search + filler toggle on a single row */}
-            <div className="mb-3 flex items-center gap-2">
-                <div className="relative flex-1">
+            {/* Search + display/export toggles */}
+            <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <div className="relative min-w-[160px] flex-1">
                     <svg className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 110-16 8 8 0 010 16z"/>
                     </svg>
@@ -152,6 +154,15 @@ export function TranscriptView({
                         </span>
                     )}
                 </div>
+                <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400">
+                    <input
+                        type="checkbox"
+                        checked={showTimestamps}
+                        onChange={(e) => onShowTimestampsChange(e.target.checked)}
+                        className="h-3.5 w-3.5 rounded-sm accent-slate-900 dark:accent-white"
+                    />
+                    Timestamps
+                </label>
                 <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400">
                     <input
                         type="checkbox"
@@ -206,9 +217,11 @@ export function TranscriptView({
                                 }`}
                             >
                                 <div className="flex gap-2.5">
-                                    <span className="shrink-0 select-none pt-[3px] font-mono text-[10px] tabular-nums text-slate-400 dark:text-slate-600">
-                                        {formatTimestamp(segment.start)}
-                                    </span>
+                                    {showTimestamps && (
+                                        <span className="shrink-0 select-none pt-[3px] font-mono text-[10px] tabular-nums text-slate-400 dark:text-slate-600">
+                                            {formatTimestamp(segment.start)}
+                                        </span>
+                                    )}
                                     <span className="whitespace-pre-wrap text-[13.5px] leading-[1.55] text-slate-800 dark:text-slate-200">
                                         {highlightText(segment.text, debouncedQuery)}
                                     </span>

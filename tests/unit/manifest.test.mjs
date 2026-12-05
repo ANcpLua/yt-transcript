@@ -1,7 +1,7 @@
 import {existsSync, readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import {fileURLToPath} from "node:url";
-import {test} from "vitest";
+import {test} from "bun:test";
 import assert from "node:assert/strict";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -40,9 +40,15 @@ test("Edge manifest is the Chrome manifest without tab audio", () => {
   assert.doesNotMatch(edgeDescription, /transcrib/i);
 });
 
-test("bun is the only package manager", () => {
+test("bun is the only runtime and package manager", () => {
   assert.equal(existsSync(resolve(root, "package-lock.json")), false);
   assert.equal(existsSync(resolve(root, "pnpm-lock.yaml")), false);
+  assert.equal(existsSync(resolve(root, ".nvmrc")), false);
+  assert.equal(existsSync(resolve(root, "vitest.config.ts")), false);
+  assert.equal(packageJson.engines?.node, undefined);
+  assert.match(packageJson.packageManager ?? "", /^bun@/);
+  assert.equal(packageJson.devDependencies?.vitest, undefined);
+  assert.equal(packageJson.devDependencies?.esbuild, undefined);
   assert.match(bunLock, /"lockfileVersion"/);
   assert.match(bunLock, /"@ancplua\/store-publish": "github:ANcpLua\/store-publish#v\d+\.\d+\.\d+"/);
 });

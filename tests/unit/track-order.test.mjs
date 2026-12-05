@@ -1,24 +1,6 @@
 import assert from "node:assert/strict";
-import {test} from "vitest";
-import {build} from "esbuild";
-import {resolve} from "node:path";
-import {fileURLToPath} from "node:url";
-
-const root = fileURLToPath(new URL("../..", import.meta.url));
-
-async function importBundled(entryPoint) {
-  const result = await build({
-    entryPoints: [resolve(root, entryPoint)],
-    bundle: true,
-    platform: "node",
-    format: "esm",
-    target: "es2022",
-    write: false,
-  });
-  return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
-}
-
-const {browserLanguages, compareTracks, languageTier, primaryLanguage} = await importBundled("src/lib/timed-text/track-order.ts");
+import {test} from "bun:test";
+import {browserLanguages, compareTracks, languageTier, primaryLanguage} from "../../src/lib/timed-text/track-order.ts";
 
 const track = (language, segments, extra = {}) => ({
   language,
