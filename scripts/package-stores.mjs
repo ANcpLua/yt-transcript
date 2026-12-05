@@ -6,8 +6,6 @@
  * is what the store-publish tool expects:
  *   video-transcript-chrome-<version>.zip   Chrome Web Store
  *   video-transcript-edge-<version>.zip     Edge Add-ons (Chromium build with manifest.edge.json, no tab audio)
- *   video-transcript-firefox-<version>.zip  Firefox Add-ons
- *   video-transcript-source-<version>.zip   source archive AMO requires for bundled builds
  */
 import {execFileSync} from "node:child_process";
 import {existsSync, readFileSync, rmSync} from "node:fs";
@@ -22,7 +20,6 @@ const name = (kind) => `${config.zipPrefix}-${kind}-${version}.zip`;
 const targets = [
     {kind: "chrome", dir: resolve(root, "dist")},
     {kind: "edge", dir: resolve(root, "packages/extension/dist-edge")},
-    {kind: "firefox", dir: resolve(root, "packages/extension/dist-firefox")},
 ];
 
 for (const {kind, dir} of targets) {
@@ -35,8 +32,3 @@ for (const {kind, dir} of targets) {
     execFileSync("zip", ["-qr", zip, "."], {cwd: dir, stdio: "inherit"});
     console.log(`✓ ${name(kind)}`);
 }
-
-const sourceZip = resolve(root, name("source"));
-rmSync(sourceZip, {force: true});
-execFileSync("git", ["archive", "--format=zip", "-o", sourceZip, "HEAD"], {cwd: root, stdio: "inherit"});
-console.log(`✓ ${name("source")}`);

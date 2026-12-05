@@ -1,11 +1,10 @@
 name: release
 
-# A tag builds, checks, and publishes a GitHub release with the four zips.
-# Store submissions are a separate, explicit dispatch, because the three
-# stores review on their own schedules and Chrome and Edge refuse uploads
-# while a review or certification is open. `chrome: update` uploads the
-# package without submitting it, so listing images can be swapped in the
-# dashboard before the review starts.
+# A tag builds, checks, and publishes a GitHub release with the Chrome and Edge
+# zips. Store submissions are a separate, explicit dispatch, because the stores
+# review on their own schedules and refuse uploads while a review or
+# certification is open. `chrome: update` uploads the package without submitting
+# it, so listing images can be swapped in the dashboard before the review starts.
 
 on:
   push:
@@ -16,7 +15,7 @@ on:
         description: Which stores to publish to
         type: choice
         default: all
-        options: [all, edge, chrome, firefox]
+        options: [all, edge, chrome]
       chrome:
         description: "Chrome: release (upload and submit) or update (upload only)"
         type: choice
@@ -84,10 +83,3 @@ jobs:
           CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
           CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
         run: bunx --bun store-publish chrome ${{ inputs.chrome }}
-
-      - name: Publish to Firefox Add-ons
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && contains(fromJSON('["all","firefox"]'), inputs.stores) }}
-        env:
-          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-        run: bunx --bun store-publish firefox release --notes "${{ steps.v.outputs.notes }}" --source

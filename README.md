@@ -1,6 +1,6 @@
 # Video Transcript
 
-Browser extension (Chrome, Edge, Firefox) that turns the captions a media page
+Browser extension (Chrome and Edge) that turns the captions a media page
 already carries into searchable, exportable text. It inspects a page only
 after the user clicks the toolbar action on it. When a page has no readable
 timed text, Chrome's built-in on-device model can transcribe the tab's audio or
@@ -16,7 +16,6 @@ needs is here or linked from here.
 | --- | --- | --- | --- | --- | --- |
 | Chrome Web Store | [ahddbfbjafmbceehebpeanpnlbaimepk](https://chromewebstore.google.com/detail/ahddbfbjafmbceehebpeanpnlbaimepk) | [dashboard](https://chrome.google.com/webstore/devconsole) | [docs](https://developer.chrome.com/docs/webstore/using-api) | `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN`, `CWS_PUBLISHER_ID` | Listing text, screenshots and privacy answers are edited in the dashboard; answers are kept in store/privacy-fields.md |
 | Microsoft Edge Add-ons | [069ca91d-a7cd-4bac-8224-1ee38a2d2a06](https://microsoftedge.microsoft.com/addons/detail/video-transcript/jkcfajddmmeapfabpoekfiemnbdaofeo) | [dashboard](https://partner.microsoft.com/en-us/dashboard/microsoftedge/069ca91d-a7cd-4bac-8224-1ee38a2d2a06/packages/dashboard) | [docs](https://learn.microsoft.com/microsoft-edge/extensions/update/api/using-addons-api) | `EDGE_API_KEY`, `EDGE_CLIENT_ID` | API key expires 2027-02-03. Chromium build with manifest.edge.json: no tabCapture or offscreen, the built-in model has no audio input there. Renew the key at https://partner.microsoft.com/en-us/dashboard/microsoftedge/publishapi and update it in both extension repos |
-| Firefox Add-ons (AMO) | [video-transcript@qyl.at](https://addons.mozilla.org/firefox/addon/video-transcript/) | [dashboard](https://addons.mozilla.org/developers/addon/video-transcript/edit) | [docs](https://mozilla.github.io/addons-server/topics/api/addons.html) | `AMO_JWT_ISSUER`, `AMO_JWT_SECRET` | One API key pair per Mozilla account, shared with the other extension repo; a new key invalidates the old one everywhere. The listing text is applied from store/listing.md |
 <!-- store-config:end -->
 
 The table is rendered from [`store.config.json`](store.config.json) by the
@@ -25,12 +24,16 @@ save-media owns; this repository only consumes it and files issues there.
 Change the config, then run `bunx --bun store-publish readme --write`; CI fails when
 the two drift. A new extension copies that file and changes the ids.
 
+Note (2026-12-05): Firefox / AMO support was dropped after `3.3.0` (blocked on
+an interactive AMO distribution agreement renewal). Do not rotate or delete the
+shared `AMO_JWT_ISSUER` / `AMO_JWT_SECRET` credentials on the Mozilla account;
+[save-media](https://github.com/ANcpLua/save-media) still uses that pair.
+
 Credentials are GitHub Actions secrets in this repository. GitHub never
 returns their values; test those stored copies in an Actions run. The readable
-local copies listed below can also be used with the CLI. The same eight
-values are set on
-[save-media](https://github.com/ANcpLua/save-media), which shares the Chrome
-OAuth client, the Edge Publish API key, and the AMO key pair.
+local copies listed below can also be used with the CLI. The Chrome OAuth
+client and Edge Publish API key are shared with
+[save-media](https://github.com/ANcpLua/save-media).
 
 Two rules that have already cost a day each:
 
@@ -65,36 +68,29 @@ The Chrome OAuth client is "Desktop client 2" in Google Cloud project `server`
 
 ```sh
 gh workflow run store-status.yml -R ANcpLua/yt-transcript --ref main -f store=chrome
-gh workflow run store-status.yml -R ANcpLua/yt-transcript --ref main -f store=firefox
 gh workflow run store-status.yml -R ANcpLua/yt-transcript --ref main -f store=edge
-gh workflow run store-status.yml -R ANcpLua/yt-transcript --ref main -f store=amo-listing-diff
 gh run list -R ANcpLua/yt-transcript --workflow=store-status.yml --limit 1
 gh run view <run id> -R ANcpLua/yt-transcript --log
 ```
 
 - `chrome` prints the published revision and, while a review is open, the
   submitted revision with its state.
-- `firefox` lists every version with its review status.
 - `edge` has no read endpoint. The step probes the credentials with an
   operation id that cannot exist (HTTP 401 means rejected, anything else means
   accepted), prints the lengths of the three values, and prints the days left
   until the API key expires. It fails once the key has expired.
-- `amo-listing-diff` compares the `## AMO description` section of
-  [`store/listing.md`](store/listing.md) with the live AMO description.
-  `amo-listing-apply` writes it. This is the only path that edits listing
-  text; Chrome and Edge listing text is edited in their dashboards.
 
 ## Release
 
-Versions live in `manifest.json`, `manifest.edge.json`,
-`manifest.firefox.json`, and `package.json`, and must match. `store-publish version` refuses a mismatch
-and, on a tag, a tag that differs from them.
-One dispatch with `stores=all` attempts all three stores as sequential steps
+Versions live in `manifest.json`, `manifest.edge.json`, and `package.json`, and
+must match. `store-publish version` refuses a mismatch and, on a tag, a tag that
+differs from them.
+One dispatch with `stores=all` attempts Edge and Chrome as sequential steps
 in one job. This is not a parallel job matrix. Store acceptance and review
 remain independent, so a successful submission is not proof that it is live.
 
 ```sh
-# 1. bump all four version fields and add a CHANGELOG entry
+# 1. bump all three version fields and add a CHANGELOG entry
 bun install                       # refresh bun.lock after the version bump
 bun run verify                    # lint, unit tests, build, store-publish checks
 bun run test:e2e                  # headless Playwright suite against unpacked build
@@ -108,7 +104,7 @@ git tag "v$release_version"
 git push origin "v$release_version"
 ```
 
-The tag run checks and builds the four zips and creates a GitHub release. It
+The tag run checks and builds the Chrome and Edge zips and creates a GitHub release. It
 does not submit to stores. Wait for that run to succeed. Before uploading,
 run the status checks above and inspect Edge's dashboard for certification
 state; its API probe checks credentials only. Resolve pending listing or
@@ -122,7 +118,7 @@ gh run list -R ANcpLua/yt-transcript --workflow=release.yml --limit 5
 gh run watch RUN_ID -R ANcpLua/yt-transcript --exit-status
 ```
 
-`stores` takes `all`, `chrome`, `edge`, or `firefox`. `chrome` takes `release`
+`stores` takes `all`, `chrome`, or `edge`. `chrome` takes `release`
 (upload and submit for review) or `update` (upload only), for example when
 the listing images change with the version: upload, swap the images in the
 dashboard, then click Submit for review there. The Edge workflow step always
@@ -135,8 +131,7 @@ gh workflow run release.yml -R ANcpLua/yt-transcript --ref main -f stores=chrome
 What the dispatch does: lint, unit tests, listing lint, README table check,
 build, zip, then for each selected store `store-publish <store> release`
 (or `chrome update`). Edge ships the Chromium build with `manifest.edge.json`
-(no tab audio, Edge has no built-in model with audio input); `source` is the
-archive AMO requires for bundled builds.
+(no tab audio, Edge has no built-in model with audio input).
 
 ### Retrying a partial release
 
@@ -150,8 +145,6 @@ or reuse an existing version blindly.
   the listing/privacy fields and submit the existing draft in its dashboard,
   or run `bunx --bun store-publish chrome publish` / `bunx --bun store-publish edge publish`
   from this repository with that store's credentials. These commands skip upload.
-- If Firefox already has the version, complete any missing source upload or
-  review information on that version instead of creating it again.
 - If a submission is in review, wait for its decision. Cancel it only when
   intentionally replacing that submission, not as an automatic retry.
 
@@ -210,10 +203,7 @@ Store images live in `store/images` and are generated:
 `bunx --bun playwright test --config scripts/store-images/playwright.config.ts`
 renders the five 1280x800 side-panel screenshots from a local fixture, and
 `bun scripts/store-images/promo.mjs` renders the tile and marquee. Chrome and
-Edge take them in their dashboards; Firefox takes them through
-`store-status` with `amo-icon-diff`/`amo-icon-apply` for the listing icon and
-`amo-previews-list`/`amo-previews-apply` for the screenshots, outside any
-version review.
+Edge take them in their dashboards.
 Dashboard slots: store icon `icon-128x128.png`, screenshots 1 to 5, small
 promo tile `tile-440x280.png`, marquee `marquee-1400x560.png`; Edge Partner
 Center additionally takes `logo-300x300.png`.
@@ -233,14 +223,8 @@ Store facts that shape this:
   by renaming to Video Transcript. No platform names in user-facing text; the
   adapter, permissions, fixtures, and technical docs may name one when
   necessary.
-- AMO stores the listing under the locale the add-on was created with, which
-  is `de` even though the text is English. The tool reads that locale from the
-  add-on; never hardcode one, or a second translation appears and the served
-  one stays stale.
 - Check the Chrome Web Store privacy form before submission. The intended
   answers are kept in [`store/privacy-fields.md`](store/privacy-fields.md).
-- Firefox reviewers rebuild from the source zip using
-  [`AMO_BUILD.md`](AMO_BUILD.md).
 
 ## Expiry dates
 
@@ -261,10 +245,10 @@ on-device model available on the machine; caption discovery does not.
 bun install --frozen-lockfile
 bun run lint         # tsc, strict (via bun --bun)
 bun run test         # unit tests, bun test
-bun run build        # dist/ (Chrome, Edge) and packages/extension/dist-firefox/
+bun run build        # dist/, packages/extension/dist-chrome/, and dist-edge/
 bun run verify       # fast zero-browser gate: lint, test, build, store-publish checks
 bun run test:e2e     # headless Playwright suite (channel: "chromium"; YT_HEADED=1 to watch)
-bun run zip          # build plus the four store zips
+bun run zip          # build plus the Chrome and Edge store zips
 ```
 
 Load `dist/` as an unpacked extension for manual checks.
@@ -395,7 +379,6 @@ window-granular.
 | MP4/fMP4, CEA, bitmap, broadcast formats | Detect-only unless runtime cues exist |
 | Optional authenticated page adapter | Deterministic browser fixture |
 | Live and file on-device transcription | Verified on Apple silicon; Chrome only |
-| Firefox | Native discovery, saving, export; no on-device audio |
 
 Features: single-page extraction, playlist, CSV, and channel bulk extraction,
 history, saved transcripts with highlights, notes, and tags, summary, key
@@ -410,7 +393,7 @@ src/
   background/
     service-worker.ts          message router, action click, install hygiene
     install.ts                 drops permissions the manifest no longer declares
-    panel/                     side panel (Chromium) and sidebar (Firefox)
+    panel/                     side panel (Chromium)
     discovery/coordinator.ts   L0 to L4 orchestration and SCAN badge
     transcribe/                tab capture, offscreen document, worklet
     providers/                 bulk and ID-only adapter
@@ -423,11 +406,11 @@ src/
   components/
   types/                       type-only views of the schemas
 scripts/
-  build.mjs                    Vite + Bun.build for Chrome, Edge, and Firefox
-  package-stores.mjs           the four store zips
+  build.mjs                    Vite + Bun.build for Chrome and Edge
+  package-stores.mjs           the Chrome and Edge store zips
   verify.mjs                   fast zero-browser gate
 store/
-  listing.md                   Chrome and AMO description, reviewed source
+  listing.md                   Chrome and Edge descriptions, reviewed source
   privacy-fields.md            Chrome privacy form answers
 store.config.json              store ids, URLs, credential names
 e2e/, tests/unit/              Playwright suite, unit tests
@@ -447,7 +430,7 @@ permanent host permission and no always-on content script. See
 
 ## Credential health monitoring
 
-`.github/workflows/credential-health.yml` checks Chrome, Edge, and Firefox
+`.github/workflows/credential-health.yml` checks Chrome and Edge
 credentials every six hours and through **Run workflow**. These are read-only
 checks: nothing is uploaded or published. Vitals reads the secret metadata and
 per-store authentication results without downloading secret values. A replaced

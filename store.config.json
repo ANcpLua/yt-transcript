@@ -6,7 +6,6 @@
   "versionFiles": [
     "manifest.json",
     "manifest.edge.json",
-    "manifest.firefox.json",
     "package.json"
   ],
   "listing": "store/listing.md",
@@ -21,8 +20,7 @@
   },
   "manifests": [
     "manifest.json",
-    "manifest.edge.json",
-    "manifest.firefox.json"
+    "manifest.edge.json"
   ],
   "images": [
     {
@@ -88,26 +86,6 @@
       ],
       "expires": "2027-02-03",
       "notes": "Chromium build with manifest.edge.json: no tabCapture or offscreen, the built-in model has no audio input there. Renew the key at https://partner.microsoft.com/en-us/dashboard/microsoftedge/publishapi and update it in both extension repos"
-    },
-    "firefox": {
-      "id": "video-transcript@qyl.at",
-      "slug": "video-transcript",
-      "icon": "store/images/logo-300x300.png",
-      "previews": [
-        "store/images/screenshot-01-transcript.png",
-        "store/images/screenshot-02-search.png",
-        "store/images/screenshot-03-export.png",
-        "store/images/screenshot-04-pasted-url.png",
-        "store/images/screenshot-05-settings.png"
-      ],
-      "url": "https://addons.mozilla.org/firefox/addon/video-transcript/",
-      "dashboard": "https://addons.mozilla.org/developers/addon/video-transcript/edit",
-      "apiDocs": "https://mozilla.github.io/addons-server/topics/api/addons.html",
-      "env": [
-        "AMO_JWT_ISSUER",
-        "AMO_JWT_SECRET"
-      ],
-      "notes": "One API key pair per Mozilla account, shared with the other extension repo; a new key invalidates the old one everywhere. The listing text is applied from store/listing.md"
     }
   }
 }

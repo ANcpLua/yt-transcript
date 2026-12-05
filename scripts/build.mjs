@@ -9,7 +9,6 @@ const root = resolve(__dirname, "..");
 const dist = resolve(root, "dist");
 const chromeDist = resolve(root, "packages/extension/dist-chrome");
 const edgeDist = resolve(root, "packages/extension/dist-edge");
-const firefoxDist = resolve(root, "packages/extension/dist-firefox");
 
 function runVite(args) {
   console.log(`> bunx --bun vite ${args.join(" ")}`);
@@ -22,26 +21,12 @@ function runVite(args) {
   }
 }
 
-function aliasPlugin(aliases) {
-  return {
-    name: "extension-target-aliases",
-    setup(build) {
-      for (const [specifier, targetPath] of Object.entries(aliases)) {
-        const escaped = specifier.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        build.onResolve({ filter: new RegExp(`^${escaped}$`) }, () => ({
-          path: resolve(root, targetPath),
-        }));
-      }
-    },
-  };
-}
-
 /**
  * Bundle one MV3 script entry with Bun.build. Classic scripts (content scripts
  * and AudioWorklet processors) must emit a single file with no top-level ESM
  * statements.
  */
-async function bundleScript({ entry, outfile, format, define, aliases }) {
+async function bundleScript({ entry, outfile, format }) {
   const outPath = resolve(root, outfile);
   mkdirSync(dirname(outPath), { recursive: true });
   console.log(`> bun build ${entry} -> ${outfile} (${format})`);
@@ -51,8 +36,6 @@ async function bundleScript({ entry, outfile, format, define, aliases }) {
     naming: basename(outPath),
     target: "browser",
     format,
-    ...(define ? { define } : {}),
-    ...(aliases ? { plugins: [aliasPlugin(aliases)] } : {}),
   });
   if (!result.success) {
     for (const log of result.logs) {
@@ -71,18 +54,8 @@ async function bundleScript({ entry, outfile, format, define, aliases }) {
   }
 }
 
-const CHROMIUM_ALIASES = {
-  "@extension-panel": "src/background/panel/chromium.ts",
-  "@extension-transcription": "src/background/transcribe/tab-capture.ts",
-};
-
-const FIREFOX_ALIASES = {
-  "@extension-panel": "src/background/panel/firefox.ts",
-  "@extension-transcription": "src/background/transcribe/tab-capture.firefox.ts",
-};
-
 // Clean
-for (const dir of [dist, chromeDist, edgeDist, firefoxDist]) {
+for (const dir of [dist, chromeDist, edgeDist, resolve(root, "packages/extension/dist-firefox")]) {
   if (existsSync(dir)) rmSync(dir, { recursive: true });
 }
 mkdirSync(dist, { recursive: true });
@@ -96,8 +69,6 @@ await Promise.all([
     entry: "src/background/service-worker.ts",
     outfile: "dist/background/service-worker.js",
     format: "esm",
-    define: { __FIREFOX__: "false" },
-    aliases: CHROMIUM_ALIASES,
   }),
   bundleScript({
     entry: "src/content/adapters/youtube.ts",
@@ -149,18 +120,4 @@ cpSync(dist, edgeDist, { recursive: true });
 cpSync(resolve(root, "manifest.edge.json"), resolve(edgeDist, "manifest.json"));
 rmSync(resolve(edgeDist, "offscreen"), { recursive: true, force: true });
 
-// Firefox uses an event-page background script and sidebar_action. Its build
-// intentionally omits Chromium-only tab audio/offscreen transcription files.
-cpSync(dist, firefoxDist, { recursive: true });
-cpSync(resolve(root, "manifest.firefox.json"), resolve(firefoxDist, "manifest.json"));
-rmSync(resolve(firefoxDist, "offscreen"), { recursive: true, force: true });
-runVite(["build", "--mode", "firefox"]);
-await bundleScript({
-  entry: "src/background/service-worker.ts",
-  outfile: "packages/extension/dist-firefox/background/service-worker.js",
-  format: "esm",
-  define: { __FIREFOX__: "true" },
-  aliases: FIREFOX_ALIASES,
-});
-
-console.log("\nExtension built to dist/, packages/extension/dist-chrome/, dist-edge/, and dist-firefox/");
+console.log("\nExtension built to dist/, packages/extension/dist-chrome/, and packages/extension/dist-edge/");

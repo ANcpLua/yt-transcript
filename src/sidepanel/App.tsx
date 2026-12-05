@@ -28,15 +28,13 @@ import type {
     DiscoveryTarget,
     MediaPlaybackState,
 } from "../types/discovery";
-import {isFirefoxRuntime, supportsOnDeviceTranscription} from "../lib/browser-capabilities";
+import {supportsOnDeviceTranscription} from "../lib/browser-capabilities";
 import {isOnDeviceAudioAvailable} from "../lib/ai/chrome-ai";
 
 // ---------- lazy imports ----------
 
 const Settings = lazy(() => import("../components/Settings").then((m) => ({default: m.Settings})));
-const AiPanel = __FIREFOX__
-    ? null
-    : lazy(() => import("../components/AiPanel").then((m) => ({default: m.AiPanel})));
+const AiPanel = lazy(() => import("../components/AiPanel").then((m) => ({default: m.AiPanel})));
 const History = lazy(() => import("../components/History").then((m) => ({default: m.History})));
 const SavedList = lazy(() => import("../components/SavedList").then((m) => ({default: m.SavedList})));
 const BatchProgress = lazy(() => import("../components/BatchProgress").then((m) => ({default: m.BatchProgress})));
@@ -161,7 +159,6 @@ function TranscriptHeader({transcript}: { transcript: TranscriptData }) {
 // ---------- main app ----------
 
 export function App() {
-    const isFirefox = __FIREFOX__ || isFirefoxRuntime();
     // The extension APIs being present says nothing about Gemini Nano being
     // usable here, so the panel probes the audio model before offering
     // transcription. Null means the probe has not answered yet.
@@ -994,7 +991,6 @@ export function App() {
                     onSubmitUrl={handlePrepareUrlDiscovery}
                     onSubmitBatch={handleSubmitBatch}
                     onDiscoverCurrentTab={() => void requestCurrentTabDiscovery()}
-                    useToolbarForCurrentTab={isFirefox}
                     onSubmitFile={handleFileTranscribe}
                     allowLocalTranscription={canTranscribeOnDevice}
                     isLoading={
@@ -1302,12 +1298,10 @@ export function App() {
 
                         {/* AI Panel first — promoted above the transcript so users don't have to scroll past
                             the whole reading view to reach the analyze tools. */}
-                        {!isFirefox && AiPanel && (
-                            <Suspense
-                                fallback={<div className="h-32 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800"/>}>
-                                <AiPanel transcript={transcript as TranscriptResponse} onSeek={handleSeek}/>
-                            </Suspense>
-                        )}
+                        <Suspense
+                            fallback={<div className="h-32 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800"/>}>
+                            <AiPanel transcript={transcript as TranscriptResponse} onSeek={handleSeek}/>
+                        </Suspense>
 
                         {/* Transcript reference */}
                         <TranscriptView

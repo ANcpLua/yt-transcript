@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Dropped Firefox / AMO support (`manifest.firefox.json`, `AMO_BUILD.md`,
+  sidebar/no-audio stubs, `__FIREFOX__` build branches, `source` zip, and AMO
+  workflow steps). The extension now targets Chromium browsers (Chrome Web
+  Store and Microsoft Edge Add-ons). The last published AMO version is `3.3.0`.
+
 ## 3.4.0 (2026-12-05)
 
 - Restored the Timestamps toggle in the transcript toolbar (persisted in

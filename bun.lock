@@ -12,7 +12,7 @@
         "zod": "^4.6.2",
       },
       "devDependencies": {
-        "@ancplua/store-publish": "github:ANcpLua/store-publish#v1.6.1",
+        "@ancplua/store-publish": "github:ANcpLua/store-publish#v1.7.0",
         "@playwright/test": "1.65.1",
         "@tailwindcss/vite": "4.3.3",
         "@types/chrome": "0.2.7",
@@ -29,7 +29,7 @@
     },
   },
   "packages": {
-    "@ancplua/store-publish": ["@ancplua/store-publish@github:ANcpLua/store-publish#9ae469f", { "bin": { "store-publish": "./bin/store-publish.mjs" } }, "ANcpLua-store-publish-9ae469f", "sha512-ZSg3B83GLjkzCeAEUwP8dpEIFpBXMdcl1p7OPqQkiQDiv3wS44cBHjxToiGXdstQvMdH8cN2IcmnbtikrV5aqQ=="],
+    "@ancplua/store-publish": ["@ancplua/store-publish@github:ANcpLua/store-publish#90e805a", { "bin": { "store-publish": "./bin/store-publish.mjs" } }, "ANcpLua-store-publish-90e805a", "sha512-AJLBignWbU3ZpbtOvEI8JCQcZAtlnOs6LiH1wqt2Jt3OjEGzfsDCzdPgbWjwA8NW4duq9unw5ZXSulYcm6YN2g=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.7", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.7", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw=="],
 

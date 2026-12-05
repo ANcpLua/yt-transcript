@@ -1,19 +1,15 @@
 name: store-status
 
-# Read-only: nothing here uploads or publishes, except `amo-listing-apply`,
-# which writes the description from store/listing.md to Firefox Add-ons, and
-# `amo-icon-apply` and `amo-previews-apply`, which set the Firefox Add-ons
-# listing icon and screenshots from store.config.json. AMO accepts all three
-# outside a version review.
+# Read-only: nothing here uploads or publishes.
 
 on:
   workflow_dispatch:
     inputs:
       store:
-        description: Which store to query (read-only unless amo-listing-apply)
+        description: Which store to query (read-only)
         type: choice
         default: chrome
-        options: [chrome, firefox, edge, amo-listing-diff, amo-listing-apply, amo-icon-diff, amo-icon-apply, amo-previews-list, amo-previews-apply]
+        options: [chrome, edge]
 
 permissions: {}
 
@@ -43,58 +39,9 @@ jobs:
           CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
         run: bunx --bun store-publish chrome status
 
-      - name: Firefox Add-ons status
-        if: ${{ inputs.store == 'firefox' }}
-        env:
-          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-        run: bunx --bun store-publish firefox status
-
       - name: Edge credential probe and key expiry
         if: ${{ inputs.store == 'edge' }}
         env:
           EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
           EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
         run: bunx --bun store-publish edge status
-
-      - name: AMO listing diff
-        if: ${{ inputs.store == 'amo-listing-diff' }}
-        env:
-          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-        run: bunx --bun store-publish amo-listing diff
-
-      - name: AMO listing apply
-        if: ${{ inputs.store == 'amo-listing-apply' }}
-        env:
-          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-        run: bunx --bun store-publish amo-listing apply
-
-      - name: AMO icon diff (read-only)
-        if: ${{ inputs.store == 'amo-icon-diff' }}
-        env:
-          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-        run: bunx --bun store-publish firefox icon --diff
-
-      - name: AMO icon apply
-        if: ${{ inputs.store == 'amo-icon-apply' }}
-        env:
-          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-        run: bunx --bun store-publish firefox icon
-
-      - name: AMO previews list (read-only)
-        if: ${{ inputs.store == 'amo-previews-list' }}
-        env:
-          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-        run: bunx --bun store-publish firefox previews list
-
-      - name: AMO previews apply
-        if: ${{ inputs.store == 'amo-previews-apply' }}
-        env:
-          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-        run: bunx --bun store-publish firefox previews set

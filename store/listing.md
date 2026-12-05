@@ -63,31 +63,3 @@ Tools
 ## Language
 
 English
-
-## AMO description
-
-The add-on store has no keyword-spam rule of the kind described above, but
-the same copy was carrying the same acronym run, so it is kept in step here.
-Wording differs only where the browser does: this build uses a sidebar and
-has no built-in on-device AI, so this text promises neither.
-
-Applied with `node scripts/publish/update-amo-listing.mjs`.
-
-Video Transcript turns the captions and subtitle tracks a video page already
-offers into searchable text in the browser's sidebar.
-
-Open it from the extensions menu while you are on a video page. It reads
-the page only after you invoke it.
-
-• Finds captions a media page already provides, when you ask it to
-• Reads the subtitle formats browsers already understand
-• Search and jump through timestamped segments
-• Keep highlights, notes, and tags alongside a transcript
-• Save the result to a file
-• Work through a list of pages in one run
-• Keeps what you save on your machine and available offline
-
-There is no account, no analytics or advertising, no remote code, and no
-backend run by the developer. Your transcripts and preferences stay in
-your browser. The extension asks for page access only for the media page or caption
-origin you select.

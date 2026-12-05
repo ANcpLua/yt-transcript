@@ -6,9 +6,9 @@ import assert from "node:assert/strict";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const manifest = JSON.parse(readFileSync(resolve(root, "manifest.json"), "utf8"));
-const firefoxManifest = JSON.parse(readFileSync(resolve(root, "manifest.firefox.json"), "utf8"));
 const edgeManifest = JSON.parse(readFileSync(resolve(root, "manifest.edge.json"), "utf8"));
 const packageJson = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
+const storeConfig = JSON.parse(readFileSync(resolve(root, "store.config.json"), "utf8"));
 const bunLock = readFileSync(resolve(root, "bun.lock"), "utf8");
 
 test("manifest is Chrome MV3 and declares the extension UI entry points", () => {
@@ -28,7 +28,6 @@ test("manifest is Chrome MV3 and declares the extension UI entry points", () => 
 test("release versions stay in lockstep", () => {
   assert.equal(manifest.version, packageJson.version);
   assert.equal(edgeManifest.version, packageJson.version);
-  assert.equal(firefoxManifest.version, packageJson.version);
 });
 
 test("Edge manifest is the Chrome manifest without tab audio", () => {
@@ -53,30 +52,14 @@ test("bun is the only runtime and package manager", () => {
   assert.match(bunLock, /"@ancplua\/store-publish": "github:ANcpLua\/store-publish#v\d+\.\d+\.\d+"/);
 });
 
-test("Chrome and Firefox manifests keep browser-specific UI and background boundaries", () => {
+test("Firefox/AMO target stays removed (Chromium-only)", () => {
+  assert.equal(existsSync(resolve(root, "manifest.firefox.json")), false);
+  assert.equal(existsSync(resolve(root, "AMO_BUILD.md")), false);
+  assert.equal(storeConfig.stores?.firefox, undefined);
   assert.equal(manifest.browser_specific_settings, undefined);
   assert.equal(manifest.applications, undefined);
   assert.equal(manifest.sidebar_action, undefined);
-  assert.equal(firefoxManifest.manifest_version, 3);
-  assert.deepEqual(firefoxManifest.background?.scripts, ["background/service-worker.js"]);
-  assert.equal(firefoxManifest.background?.service_worker, undefined);
-  assert.equal(firefoxManifest.sidebar_action?.default_panel, "sidepanel/index.html");
-  assert.equal(firefoxManifest.side_panel, undefined);
-  assert.equal(firefoxManifest.permissions.includes("sidePanel"), false);
-  assert.equal(firefoxManifest.permissions.includes("tabCapture"), false);
-  assert.equal(firefoxManifest.permissions.includes("offscreen"), false);
-  assert.equal(firefoxManifest.browser_specific_settings?.gecko?.id, "video-transcript@qyl.at");
-  assert.equal(firefoxManifest.browser_specific_settings?.gecko?.strict_min_version, "142.0");
-  assert.deepEqual(
-    firefoxManifest.browser_specific_settings?.gecko?.data_collection_permissions?.required,
-    ["none"],
-  );
   assert.equal(packageJson.devDependencies?.[["web", "ext"].join("-")], undefined);
-});
-
-test("Firefox and Chrome release versions stay in lockstep", () => {
-  assert.equal(firefoxManifest.version, manifest.version);
-  assert.equal(firefoxManifest.version, packageJson.version);
 });
 
 test("manifest has no AI provider host permissions", () => {
