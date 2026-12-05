@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 3.4.0 (2026-12-05)
+
+- Restored the Timestamps toggle in the transcript toolbar (persisted in
+  `chrome.storage.local`, enabled by default) and wired it into Copy, Copy
+  highlights, and Download .txt so disabling timestamps omits `[MM:SS]`
+  prefixes in both the view and exported plain text.
+- Kept Transcribe live audio available when the on-device audio model is ready
+  even after a native caption track has loaded, and wired it into the error
+  recovery screen. Kept Inspect media sources available on loaded transcripts
+  when cross-origin caption candidates are present.
+- Moved all scripts, unit tests, builds, and CI checks strictly onto Bun
+  (removed Node, `.nvmrc`, `vitest`, and `esbuild`; scripts bundle with
+  `Bun.build()` plus a classic-script guard for IIFE outputs, unit tests run on
+  `bun test`, and CI enforces a failing `node` shim on `PATH`).
+- Switched the Playwright extension suite to new headless mode
+  (`channel: "chromium"`) so runs open no visible windows and need no Xvfb.
+
 ## 3.3.0 (2026-09-12)
 
 - The toolbar click opens the side panel again on every page in Chromium
