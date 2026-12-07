@@ -247,6 +247,7 @@ bun run lint         # tsc, strict (via bun --bun)
 bun run test         # unit tests, bun test
 bun run build        # dist/, packages/extension/dist-chrome/, and dist-edge/
 bun run verify       # fast zero-browser gate: lint, test, build, store-publish checks
+bunx --bun playwright install chromium   # once: the browser the E2E suite drives
 bun run test:e2e     # headless Playwright suite (channel: "chromium"; YT_HEADED=1 to watch)
 bun run zip          # build plus the Chrome and Edge store zips
 ```
