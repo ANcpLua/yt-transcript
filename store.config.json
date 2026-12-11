@@ -9,7 +9,7 @@
     "package.json"
   ],
   "listing": "store/listing.md",
-  "readme": "README.md",
+  "readme": "docs/RELEASING.md",
   "lint": {
     "forbidden": [],
     "textFiles": [
